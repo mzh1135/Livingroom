@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>客厅智能屏</title>
+<style>
+  /* ============================================================
+     设计令牌：日间暖纸 · 夜间纯黑护眼
+     色彩体系参考 Anthropic 品牌色（#faf9f5 / #141413 / #d97757 / #6a9bcc / #788c5d）
+     ============================================================ */
+  :root {
+    --font-display: "Poppins", "DIN Alternate", "Helvetica Neue", "Roboto", "Arial", sans-serif;
+    --font-body: "Lora", -apple-system, BlinkMacSystemFont, "PingFang SC",
+      "Noto Sans CJK SC", "Source Han Sans SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+    --font-num: "DIN Alternate", "Helvetica Neue", "Roboto", "Arial", sans-serif;
+
+    --bg: #faf9f5;
+    --bg-glow: #f1ece1;
+    --surface: #f3f1ea;
+    --surface-raised: #ffffff;
+    --ink: #141413;
+    --ink-soft: #6c6961;
+    --muted: #96938a;
+    --line: #e4e1d7;
+    --accent: #d97757;
+    --accent-soft: #f6e7e0;
+    --cool: #6a9bcc;
+    --sage: #788c5d;
+    --control-bg: transparent;
+    --control-hover: #f0ede5;
+    --control-on-bg: #141413;
+    --control-on-ink: #faf9f5;
+    --focus: #d97757;
+
+    --space-xs: 8px;
+    --space-sm: 12px;
+    --space-md: 20px;
+    --space-lg: 32px;
+    --space-xl: 48px;
+    --radius-pill: 999px;
+    --radius-md: 14px;
+    --radius-lg: 22px;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[data-theme="night"] {
+    --bg: #000000;
+    --bg-glow: #000000;
+    --surface: #0d0b09;
+    --surface-raised: #14110e;
+    --ink: #c9b79c;
+    --ink-soft: #8c7d6a;
+    --muted: #675c4e;
+    --line: #211c17;
+    --accent: #b47055;
+    --accent-soft: #241812;
+    --cool: #6688a8;
+    --sage: #6d7c59;
+    --control-bg: transparent;
+    --control-hover: #14100c;
+    --control-on-bg: #3a271c;
+    --control-on-ink: #d8bfa3;
+    --focus: #b47055;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 420ms var(--ease), color 420ms var(--ease);
+  }
+
+  body {
+    background-image: radial-gradient(ellipse 70% 80% at 18% 12%, var(--bg-glow) 0%, transparent 70%);
+    min-height: 100dvh;
+    height: 100dvh;
+  }
+  html[data-theme="night"] body { background-image: none; }
+
+  button { font: inherit; color: inherit; }
+
+  /* ============================================================
+     外壳与顶栏
+     ============================================================ */
+  .app {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    height: 100%;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-md);
+    padding: max(18px, env(safe-area-inset-top)) clamp(24px, 3.2vw, 56px) 16px;
+    border-bottom: 1px solid var(--line);
+    transition: border-color 420ms var(--ease);
+  }
+
+  .topbar-group { display: flex; align-items: center; gap: var(--space-sm); }
+
+  .ctrl {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    background: var(--control-bg);
+    color: var(--ink-soft);
+    font-size: clamp(14px, 1.15vw, 17px);
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 180ms var(--ease), color 180ms var(--ease),
+                border-color 180ms var(--ease), transform 180ms var(--ease);
+  }
+  .ctrl:hover { background: var(--control-hover); color: var(--ink); }
+  .ctrl:active { transform: scale(0.97); }
+  .ctrl:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .ctrl svg { width: 19px; height: 19px; flex: none; }
+
+  .ctrl[aria-pressed="true"] {
+    background: var(--control-on-bg);
+    border-color: var(--control-on-bg);
+    color: var(--control-on-ink);
+  }
+  html[data-theme="night"] .ctrl[aria-pressed="true"] {
+    border-color: #4a3224;
+  }
+  .ctrl.speaking {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .ctrl.speaking svg { animation: pulse 1.2s ease-in-out infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(1.12); }
+  }
+
+  /* 整点报时开关的小型状态点 */
+  .switch-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: background-color 180ms var(--ease), box-shadow 180ms var(--ease);
+  }
+  .ctrl[aria-pressed="true"] .switch-dot {
+    background: var(--sage);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sage) 22%, transparent);
+  }
+  html[data-theme="night"] .ctrl[aria-pressed="true"] .switch-dot { box-shadow: none; }
+
+  /* ============================================================
+     主区：左时钟 / 右天气
+     ============================================================ */
+  .main {
+    display: grid;
+    grid-template-columns: minmax(0, 1.36fr) minmax(0, 1fr);
+    min-height: 0;
+    padding: 0 clamp(24px, 3.2vw, 56px);
+  }
+
+  .clock-pane {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(16px, 2.4vh, 40px) clamp(28px, 3.4vw, 64px) clamp(16px, 2.4vh, 40px) 0;
+    border-right: 1px solid var(--line);
+    transition: border-color 420ms var(--ease);
+  }
+
+  .date-line {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.7em;
+    font-family: var(--font-body);
+    font-size: clamp(20px, 2.05vw, 34px);
+    font-weight: 500;
+    color: var(--ink-soft);
+    letter-spacing: 0.02em;
+    margin-bottom: clamp(6px, 1.2vh, 16px);
+  }
+  .date-line .weekday { color: var(--accent); font-weight: 600; }
+  .date-line .sep { color: var(--muted); font-weight: 300; }
+
+  .time-row {
+    display: flex;
+    align-items: baseline;
+    gap: clamp(6px, 0.7vw, 14px);
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    line-height: 0.95;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+  }
+  .time-main {
+    font-size: clamp(88px, 13.4vw, 224px);
+    font-weight: 300;
+    color: var(--ink);
+  }
+  .time-sec {
+    font-size: clamp(30px, 4.1vw, 74px);
+    font-weight: 400;
+    color: var(--accent);
+    letter-spacing: -0.02em;
+  }
+  .time-sec .colon { opacity: 0.6; margin-right: 1px; }
+
+  .lunar-line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-top: clamp(14px, 2.8vh, 36px);
+    font-size: clamp(19px, 1.8vw, 31px);
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+  }
+  .lunar-line svg {
+    width: clamp(22px, 1.9vw, 30px);
+    height: clamp(22px, 1.9vw, 30px);
+    color: var(--accent);
+    flex: none;
+  }
+  .lunar-line .ganzhi { color: var(--ink-soft); font-weight: 400; }
+  .lunar-line .cdot { color: var(--muted); font-weight: 300; }
+
+  .clock-footer {
+    margin-top: clamp(18px, 4vh, 56px);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: clamp(12px, 0.95vw, 15px);
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .clock-footer .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--sage);
+    flex: none;
+  }
+  .clock-footer .dot.manual { background: var(--accent); }
+
+  /* ---------------- 天气面板 ---------------- */
+  .weather-pane {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 0;
+    padding: clamp(16px, 2.4vh, 40px) 0 clamp(16px, 2.4vh, 40px) clamp(28px, 3.4vw, 64px);
+  }
+
+  .city-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: clamp(10px, 2vh, 26px);
+  }
+  .city-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 12px 6px 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    font-size: clamp(19px, 1.75vw, 30px);
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.01em;
+  }
+  .city-btn svg { width: 20px; height: 20px; color: var(--accent); flex: none; }
+  .city-btn .chev { width: 14px; height: 14px; color: var(--muted); transition: transform 200ms var(--ease); }
+  .city-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+  .city-btn:hover { color: var(--accent); }
+  .city-btn:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 8px; }
+
+  .live-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+    font-size: clamp(11px, 0.85vw, 13px);
+    color: var(--muted);
+    letter-spacing: 0.04em;
+  }
+  .update-time {
+    margin-left: auto;
+    font-size: clamp(11px, 0.85vw, 13px);
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .current-weather {
+    display: flex;
+    align-items: center;
+    gap: clamp(14px, 1.8vw, 30px);
+  }
+  .weather-icon {
+    width: clamp(66px, 6.4vw, 112px);
+    height: clamp(66px, 6.4vw, 112px);
+    flex: none;
+    color: var(--accent);
+  }
+  .temp-block { display: flex; align-items: flex-start; min-width: 0; }
+  .temp-value {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(64px, 7.6vw, 136px);
+    font-weight: 300;
+    line-height: 0.95;
+    letter-spacing: -0.05em;
+    color: var(--ink);
+  }
+  .temp-unit {
+    font-family: var(--font-num);
+    font-size: clamp(20px, 2vw, 36px);
+    font-weight: 300;
+    color: var(--ink-soft);
+    margin-top: 0.25em;
+    margin-left: 2px;
+  }
+
+  .weather-desc {
+    margin-top: clamp(8px, 1.4vh, 18px);
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 0.55em;
+    font-size: clamp(17px, 1.5vw, 26px);
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .weather-desc .detail {
+    font-size: clamp(13px, 1.05vw, 18px);
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+  .weather-desc .detail .middot { color: var(--muted); margin: 0 0.4em; }
+
+  .forecast {
+    margin-top: clamp(20px, 3.6vh, 52px);
+    padding-top: clamp(14px, 2.2vh, 28px);
+    border-top: 1px solid var(--line);
+    transition: border-color 420ms var(--ease);
+  }
+  .forecast-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: clamp(12px, 0.95vw, 15px);
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    color: var(--muted);
+    margin-bottom: clamp(10px, 1.6vh, 22px);
+  }
+  .forecast-list { display: flex; flex-direction: column; gap: clamp(10px, 1.6vh, 22px); }
+  .forecast-row {
+    display: grid;
+    grid-template-columns: clamp(52px, 4.6vw, 76px) clamp(30px, 2.6vw, 44px) minmax(40px, 1fr) auto;
+    align-items: center;
+    gap: clamp(10px, 1.1vw, 18px);
+  }
+  .f-day {
+    font-size: clamp(15px, 1.25vw, 21px);
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .f-day small { color: var(--muted); font-weight: 400; font-size: 0.78em; margin-left: 4px; }
+  .f-icon { width: clamp(26px, 2.3vw, 38px); height: clamp(26px, 2.3vw, 38px); color: var(--accent); }
+  .f-track {
+    height: 6px;
+    border-radius: var(--radius-pill);
+    background: var(--line);
+    position: relative;
+    overflow: hidden;
+  }
+  .f-range {
+    position: absolute;
+    top: 0; bottom: 0;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--cool), var(--accent));
+    transition: left 400ms var(--ease), width 400ms var(--ease);
+  }
+  .f-temps {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(16px, 1.35vw, 23px);
+    font-weight: 500;
+    white-space: nowrap;
+    min-width: 5.5em;
+    text-align: right;
+  }
+  .f-low { color: var(--cool); }
+  .f-slash { color: var(--muted); margin: 0 0.28em; font-weight: 300; }
+  .f-high { color: var(--ink); }
+
+  /* 城市选择浮层 */
+  .picker {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 8px);
+    left: 0;
+    max-height: calc(100dvh - 220px);
+    overflow-y: auto;
+    touch-action: pan-y;
+    width: min(440px, calc(100vw - 48px));
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface-raised);
+    box-shadow: 0 18px 48px rgba(20, 20, 19, 0.12);
+    display: none;
+  }
+  html[data-theme="night"] .picker { box-shadow: none; border-color: #332a22; }
+  .picker.open { display: block; animation: pop 180ms var(--ease); }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .picker-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 12px;
+  }
+  .picker-head span { font-size: 14px; font-weight: 600; color: var(--ink-soft); letter-spacing: 0.05em; }
+  .picker-close {
+    border: 0; background: none; cursor: pointer; color: var(--muted);
+    font-size: 22px; line-height: 1; padding: 4px 8px;
+  }
+  .picker-geo {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%; min-height: 44px; margin-bottom: 14px;
+    border: 1px solid var(--line); border-radius: var(--radius-md);
+    background: var(--surface); color: var(--ink); cursor: pointer;
+    font-size: 15px; font-weight: 500;
+  }
+  .picker-geo:hover { border-color: var(--accent); color: var(--accent); }
+  .picker-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+  .city-chip {
+    min-height: 40px; padding: 0 4px;
+    border: 1px solid var(--line); border-radius: 10px;
+    background: transparent; color: var(--ink-soft);
+    font-size: 14px; cursor: pointer;
+    transition: all 160ms var(--ease);
+  }
+  .city-chip:hover, .city-chip.active {
+    border-color: var(--accent); color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  /* 轻提示 */
+  .toast {
+    position: fixed;
+    left: 50%; bottom: clamp(24px, 4vh, 48px);
+    transform: translate(-50%, 16px);
+    z-index: 50;
+    padding: 12px 22px;
+    border-radius: var(--radius-pill);
+    background: var(--control-on-bg);
+    color: var(--control-on-ink);
+    font-size: 15px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 220ms var(--ease), transform 220ms var(--ease);
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* 竖屏提示 */
+  .rotate-hint {
+    position: fixed; inset: 0; z-index: 80;
+    display: none;
+    flex-direction: column; align-items: center; justify-content: center;
+    gap: 18px; padding: 32px; text-align: center;
+    background: var(--bg); color: var(--ink);
+  }
+  .rotate-hint svg { width: 76px; height: 76px; color: var(--accent); }
+  .rotate-hint strong { font-size: 22px; font-weight: 600; }
+  .rotate-hint p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+  .rotate-hint button {
+    margin-top: 12px; min-height: 44px; padding: 0 24px;
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: none; color: var(--ink-soft); cursor: pointer; font-size: 15px;
+  }
+  @media (orientation: portrait) and (max-width: 900px) {
+    body:not(.portrait-ok) .rotate-hint { display: flex; }
+  }
+
+  /* 紧凑横屏（如 1024×600 旧平板）微调 */
+  @media (max-width: 1100px) and (orientation: landscape) {
+    .picker { left: auto; right: 0; }
+  }
+
+  /* ============================================================
+     底部实时新闻条（RSS）
+     ============================================================ */
+  .news-bar {
+    display: grid;
+    grid-template-columns: clamp(142px, 12vw, 172px) minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(14px, 1.6vw, 28px);
+    padding: clamp(20px, 3vh, 34px) clamp(24px, 3.2vw, 56px) max(20px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+    transition: background-color 420ms var(--ease), border-color 420ms var(--ease);
+  }
+  html[data-theme="night"] .news-bar { background: #000000; }
+
+  .news-meta { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
+  .news-kicker {
+    display: flex; align-items: center; gap: 7px;
+    font-size: clamp(14px, 1.1vw, 18px); font-weight: 600; color: var(--ink);
+    letter-spacing: 0.04em;
+  }
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--accent);
+    flex: none; animation: livePulse 2.4s ease-in-out infinite;
+  }
+  @keyframes livePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+  .rss-tag {
+    font-family: var(--font-num);
+    font-size: 10px; font-weight: 600; letter-spacing: 0.08em;
+    padding: 2px 6px; border-radius: 5px;
+    border: 1px solid var(--line); color: var(--muted);
+  }
+  .news-source {
+    font-size: clamp(11px, 0.85vw, 13px); color: var(--muted); letter-spacing: 0.02em;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+  }
+  .news-refresh {
+    margin-top: 2px; min-height: 30px; padding: 0 11px;
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: transparent; color: var(--ink-soft);
+    font-size: 12px; cursor: pointer;
+    transition: all 160ms var(--ease);
+  }
+  .news-refresh:hover { border-color: var(--accent); color: var(--accent); }
+  .news-refresh:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+  .news-viewport { position: relative; min-width: 0; overflow: hidden; }
+  .news-track {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: clamp(10px, 1.2vh, 16px) clamp(14px, 1.6vw, 28px);
+    min-height: clamp(150px, 22vh, 200px);
+  }
+  .news-track.slide-in { animation: newsIn 460ms var(--ease); }
+  @keyframes newsIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .news-card {
+    display: grid;
+    grid-template-columns: clamp(46px, 4.5vw, 64px) minmax(0, 1fr);
+    gap: clamp(10px, 1vw, 16px);
+    align-items: start;
+    padding: 8px 10px;
+    border-radius: 10px;
+    text-decoration: none;
+    color: inherit;
+    border: 1px solid transparent;
+    transition: background-color 180ms var(--ease), border-color 180ms var(--ease);
+  }
+  .news-card:hover { background: var(--surface-raised); border-color: var(--line); }
+  .news-card:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+  .news-thumb {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 8px;
+    background: var(--line);
+    filter: brightness(0.94) saturate(0.9);
+  }
+  html[data-theme="night"] .news-thumb { filter: brightness(0.62) saturate(0.6); }
+  .news-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+  .news-title {
+    font-size: clamp(13px, 1.08vw, 18px);
+    font-weight: 500;
+    line-height: 1.4;
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .news-time {
+    font-family: var(--font-num);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(11px, 0.85vw, 13px);
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .news-progress {
+    position: absolute; left: 0; right: 0; bottom: -4px;
+    height: 2px; background: var(--line); border-radius: 2px; overflow: hidden;
+  }
+  .news-progress span {
+    display: block; height: 100%; width: 0; background: var(--accent);
+  }
+  .news-progress span.run { animation: newsBar 10s linear forwards; }
+  @keyframes newsBar { from { width: 0; } to { width: 100%; } }
+  .news-empty {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+    font-size: 14px; color: var(--muted);
+  }
+  .news-empty button {
+    border: 1px solid var(--line); border-radius: var(--radius-pill);
+    background: none; color: var(--accent); padding: 4px 12px; cursor: pointer; font-size: 13px;
+  }
+
+  @media (max-height: 640px) and (orientation: landscape) {
+    .topbar { padding-top: 10px; padding-bottom: 10px; }
+    .ctrl { min-height: 42px; padding: 0 14px; }
+    .clock-footer { margin-top: 14px; }
+    .forecast { margin-top: 14px; padding-top: 10px; }
+    .forecast-list { gap: 8px; }
+    .news-bar { padding-top: 12px; padding-bottom: 12px; }
+    .news-track { min-height: 128px; gap: 6px 12px; }
+    .news-card { padding: 5px 8px; gap: 8px; grid-template-columns: 40px minmax(0, 1fr); }
+    .news-title { font-size: 13px; }
+    .news-time { font-size: 11px; }
+  }
+  @media (max-height: 500px) and (orientation: landscape) {
+    .news-bar { padding-top: 8px; padding-bottom: 8px; }
+    .news-track { min-height: 106px; }
+    .news-card { grid-template-columns: 34px minmax(0, 1fr); }
+    .news-title { font-size: 12px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="topbar-group">
+      <button class="ctrl" id="btnSpeak" type="button" aria-label="语音播报时间与天气">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/>
+        </svg>
+        <span id="speakLabel">语音播报</span>
+      </button>
+      <button class="ctrl" id="btnChime" type="button" aria-pressed="true" aria-label="整点报时开关">
+        <span class="switch-dot" aria-hidden="true"></span>
+        <span>整点报时</span>
+      </button>
+    </div>
+    <div class="topbar-group">
+      <button class="ctrl" id="btnFullscreen" type="button" aria-label="切换全屏">
+        <svg id="fsIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/>
+        </svg>
+        <span id="fsLabel">全屏</span>
+      </button>
+      <button class="ctrl" id="btnNight" type="button" aria-pressed="false" aria-label="切换夜间模式">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5a8.5 8.5 0 1 0 10.7 10.7Z"/>
+        </svg>
+        <span>夜间模式</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- 左侧：时钟与农历 -->
+    <section class="clock-pane" aria-label="日期与时间">
+      <div class="date-line">
+        <span id="gregDate">—</span>
+        <span class="sep">·</span>
+        <span class="weekday" id="weekday">—</span>
+      </div>
+      <div class="time-row" role="timer" aria-live="off">
+        <span class="time-main" id="timeMain">00:00</span>
+        <span class="time-sec" id="timeSec"><span class="colon">:</span>00</span>
+      </div>
+      <div class="lunar-line" aria-label="中国农历日期">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M20.4 15.6A8.6 8.6 0 0 1 8.4 3.6a8.7 8.7 0 1 0 12 12Z"/>
+        </svg>
+        <span class="ganzhi" id="ganzhi">—</span>
+        <span class="cdot">·</span>
+        <span id="lunarDate">农历 —</span>
+      </div>
+      <div class="clock-footer">
+        <span class="dot" id="nightDot"></span>
+        <span id="nightStatus">自动夜间护眼 22:30 — 06:30</span>
+      </div>
+    </section>
+
+    <!-- 右侧：天气 -->
+    <section class="weather-pane" aria-label="天气信息">
+      <div class="city-row" style="position:relative;">
+        <button class="city-btn" id="cityBtn" type="button" aria-expanded="false" aria-label="切换城市">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>
+          </svg>
+          <span id="cityName">定位中…</span>
+          <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <span class="live-badge">实时</span>
+        <span class="update-time" id="updateTime">更新中</span>
+
+        <div class="picker" id="cityPicker" role="dialog" aria-label="选择城市">
+          <div class="picker-head">
+            <span>选择城市</span>
+            <button class="picker-close" id="pickerClose" type="button" aria-label="关闭">×</button>
+          </div>
+          <button class="picker-geo" id="btnLocate" type="button">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+            使用当前位置
+          </button>
+          <div class="picker-grid" id="cityGrid"></div>
+        </div>
+      </div>
+
+      <div class="current-weather">
+        <div class="weather-icon" id="currentIcon" aria-hidden="true"></div>
+        <div class="temp-block">
+          <span class="temp-value" id="currentTemp">--</span>
+          <span class="temp-unit">°C</span>
+        </div>
+      </div>
+      <div class="weather-desc">
+        <span id="currentDesc">正在获取天气…</span>
+        <span class="detail" id="currentDetail"></span>
+      </div>
+
+      <div class="forecast">
+        <div class="forecast-title">
+          <span>未来 3 天</span>
+          <span id="forecastRange">最高 / 最低</span>
+        </div>
+        <div class="forecast-list" id="forecastList">
+          <div class="forecast-row" style="color:var(--muted);font-size:15px;">正在加载预报数据…</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 底部：RSS 实时新闻 -->
+  <section class="news-bar" aria-label="实时新闻">
+    <div class="news-meta">
+      <div class="news-kicker"><span class="live-dot" aria-hidden="true"></span>实时新闻 <span class="rss-tag">RSS</span></div>
+      <div class="news-source" id="newsSource">CBS Evening News</div>
+      <button class="news-refresh" id="btnNewsRefresh" type="button" aria-label="刷新新闻">刷新</button>
+    </div>
+    <div class="news-viewport">
+      <div class="news-track" id="newsTrack"></div>
+      <div class="news-progress" aria-hidden="true"><span id="newsProgress"></span></div>
+    </div>
+  </section>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="rotate-hint" id="rotateHint">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="2" y="6" width="20" height="12" rx="2"/><path d="M17 2a10 10 0 0 1 3 5M20 2v5h-5"/>
+  </svg>
+  <strong>请将平板横屏放置</strong>
+  <p>横屏可获得更舒适的客厅查看体验</p>
+  <button type="button" id="portraitOk">仍要继续查看</button>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     常量与工具
+     ============================================================ */
+  const CN_NUM = ['零', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
+  const WEEKDAYS = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
+  const SHORT_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+  const SPEAK_DAYS = ['明天', '后天', '大后天'];
+  const NIGHT_START = 22 * 60 + 30; // 22:30
+  const NIGHT_END   = 6 * 60 + 30;  // 06:30
+
+  // 常用中国城市坐标（用于定位城市名与手动切换，weather 数据仍来自 api.open-meteo.com）
+  const CITIES = [
+    ['北京', 39.9042, 116.4074], ['上海', 31.2304, 121.4737], ['广州', 23.1291, 113.2644],
+    ['深圳', 22.5431, 114.0579], ['杭州', 30.2741, 120.1551], ['成都', 30.5728, 104.0668],
+    ['重庆', 29.5630, 106.5516], ['武汉', 30.5928, 114.3055], ['西安', 34.3416, 108.9398],
+    ['南京', 32.0603, 118.7969], ['苏州', 31.2989, 120.5853], ['天津', 39.3434, 117.3616],
+    ['长沙', 28.2282, 112.9388], ['青岛', 36.0671, 120.3826], ['郑州', 34.7466, 113.6254],
+    ['厦门', 24.4798, 118.0894], ['福州', 26.0745, 119.2965], ['合肥', 31.8206, 117.2272],
+    ['济南', 36.6512, 117.1201], ['昆明', 25.0389, 102.7183], ['大连', 38.9140, 121.6147],
+    ['沈阳', 41.8057, 123.4315], ['哈尔滨', 45.8038, 126.5349], ['长春', 43.8171, 125.3235],
+    ['石家庄', 38.0428, 114.5149], ['太原', 37.8706, 112.5489], ['南昌', 28.6829, 115.8582],
+    ['贵阳', 26.6470, 106.6302], ['南宁', 22.8170, 108.3665], ['海口', 20.0440, 110.1999],
+    ['兰州', 36.0611, 103.8343], ['乌鲁木齐', 43.8256, 87.6168], ['拉萨', 29.6525, 91.1721],
+    ['呼和浩特', 40.8426, 111.7492], ['银川', 38.4872, 106.2309], ['西宁', 36.6171, 101.7782]
+  ];
+
+  const WMO = {
+    0:  ['晴', 'sun'], 1: ['大部晴朗', 'partly'], 2: ['多云', 'partly'], 3: ['阴', 'cloud'],
+    45: ['雾', 'fog'], 48: ['雾凇', 'fog'],
+    51: ['毛毛雨', 'drizzle'], 53: ['毛毛雨', 'drizzle'], 55: ['浓毛毛雨', 'drizzle'],
+    56: ['冻毛毛雨', 'drizzle'], 57: ['冻毛毛雨', 'drizzle'],
+    61: ['小雨', 'rain'], 63: ['中雨', 'rain'], 65: ['大雨', 'rain'],
+    66: ['冻雨', 'rain'], 67: ['冻雨', 'rain'],
+    71: ['小雪', 'snow'], 73: ['中雪', 'snow'], 75: ['大雪', 'snow'], 77: ['雪粒', 'snow'],
+    80: ['阵雨', 'rain'], 81: ['阵雨', 'rain'], 82: ['强阵雨', 'rain'],
+    85: ['阵雪', 'snow'], 86: ['强阵雪', 'snow'],
+    95: ['雷阵雨', 'storm'], 96: ['雷暴伴冰雹', 'storm'], 99: ['雷暴伴冰雹', 'storm']
+  };
+  function weatherInfo(code) { return WMO[code] || ['天气未知', 'cloud']; }
+
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const fmtTemp = (t) => (t === null || t === undefined) ? '--' : String(Math.round(t));
+
+  function nearestCity(lat, lon) {
+    let best = CITIES[0], bestD = Infinity;
+    for (const c of CITIES) {
+      const d = (c[1] - lat) ** 2 + ((c[2] - lon) * Math.cos(lat * Math.PI / 180)) ** 2;
+      if (d < bestD) { bestD = d; best = c; }
+    }
+    return best[0];
+  }
+
+  function numCN(n) {
+    n = Math.round(n);
+    if (n <= 0) return '零';
+    if (n < 10) return CN_NUM[n];
+    if (n === 10) return '十';
+    if (n < 20) return '十' + CN_NUM[n - 10];
+    if (n < 100) return CN_NUM[Math.floor(n / 10)] + '十' + (n % 10 ? CN_NUM[n % 10] : '');
+    return String(n);
+  }
+
+  function speakTemp(t) {
+    if (t === null || t === undefined || Number.isNaN(t)) return '';
+    const neg = t < 0;
+    const v = Math.round(Math.abs(t) * 10) / 10;
+    const int = Math.floor(v), dec = Math.round((v - int) * 10);
+    const body = numCN(int) + (dec ? '点' + CN_NUM[dec] : '') + '度';
+    return (neg ? '零下' : '') + body;
+  }
+
+  function lunarDayCN(d) {
+    if (d <= 10) return '初' + CN_NUM[d];
+    if (d < 20) return '十' + CN_NUM[d - 10];
+    if (d === 20) return '二十';
+    if (d < 30) return '廿' + CN_NUM[d - 20];
+    return '三十';
+  }
+
+  // 使用浏览器内置中国农历 ICU 数据，零外部依赖；按本地时区解释当日
+  function getLunar(date) {
+    try {
+      const f = new Intl.DateTimeFormat('zh-CN-u-ca-chinese', { year: 'numeric', month: 'long', day: 'numeric' });
+      const p = {};
+      for (const part of f.formatToParts(date)) p[part.type] = part.value;
+      const ganzhi = p.yearName || '';
+      const month = p.month || '';
+      const day = parseInt(p.day, 10);
+      if (!month || !day) return null;
+      return { ganzhi, text: '农历' + month + lunarDayCN(day) };
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function spokenTime(date) {
+    const h = date.getHours(), m = date.getMinutes();
+    const period = h < 6 ? '凌晨' : h < 12 ? '上午' : h === 12 ? '中午' : h < 18 ? '下午' : '晚上';
+    const hourText = h === 0 ? '零' : numCN(h % 12 || 12);
+    const minText = m === 0 ? '整' : (m < 10 ? '零' + numCN(m) : numCN(m)) + '分';
+    return period + hourText + '点' + minText;
+  }
+
+  function hourPeriod(h) { return h < 6 ? '凌晨' : h < 12 ? '上午' : h === 12 ? '中午' : h < 18 ? '下午' : '晚上'; }
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  /* ============================================================
+     天气图标（纯内联 SVG，随主题变量变化）
+     ============================================================ */
+  function iconSVG(kind, size) {
+    const cloud = '<path d="M7.5 18h9.2a4.3 4.3 0 0 0 .6-8.56A6.1 6.1 0 0 0 5.7 10.4 3.9 3.9 0 0 0 7.5 18Z" fill="currentColor" opacity="0.16"/><path d="M7.5 18h9.2a4.3 4.3 0 0 0 .6-8.56A6.1 6.1 0 0 0 5.7 10.4 3.9 3.9 0 0 0 7.5 18Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>';
+    const sun = '<circle cx="12" cy="12" r="4.2" fill="currentColor" opacity="0.85"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></g>';
+    let inner = '';
+    switch (kind) {
+      case 'sun': inner = sun; break;
+      case 'partly':
+        inner = '<g transform="translate(-2.5,-2.5) scale(0.72)">' + sun + '</g>' + cloud; break;
+      case 'cloud': inner = cloud; break;
+      case 'fog':
+        inner = cloud + '<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 20.8h12M8.5 23h7"/></g>'; break;
+      case 'drizzle':
+        inner = cloud + '<g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 20.5v1.5M13 20.5v1.5M17 20.5v1.5"/></g>'; break;
+      case 'rain':
+        inner = cloud + '<g stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8.5 20l-1 3M13 20l-1 3M17.5 20l-1 3"/></g>'; break;
+      case 'snow':
+        inner = cloud + '<g fill="currentColor"><circle cx="8.5" cy="21.5" r="1.3"/><circle cx="13" cy="22.5" r="1.3"/><circle cx="17.5" cy="21.5" r="1.3"/></g>'; break;
+      case 'storm':
+        inner = cloud + '<path d="M13 18.5 9.5 23h3l-1 3 4.5-5h-3l1-2.5Z" fill="currentColor"/>'; break;
+      default: inner = cloud;
+    }
+    return '<svg viewBox="0 0 24 26" width="' + size + '" height="' + size + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' + inner + '</svg>';
+  }
+
+  /* ============================================================
+     夜间模式：22:30 – 06:30 自动 + 手动覆盖
+     ============================================================ */
+  let manualNight = null; // null=自动, true=手动夜间, false=手动日间
+  let lastAutoNight = null;
+
+  function isAutoNight(d) {
+    const mins = d.getHours() * 60 + d.getMinutes();
+    return mins >= NIGHT_START || mins < NIGHT_END;
+  }
+
+  function currentNight() {
+    return manualNight === null ? isAutoNight(new Date()) : manualNight;
+  }
+
+  function applyTheme() {
+    const night = currentNight();
+    document.documentElement.setAttribute('data-theme', night ? 'night' : 'day');
+    document.querySelector('meta[name="theme-color"]').setAttribute('content', night ? '#000000' : '#faf9f5');
+    $('btnNight').setAttribute('aria-pressed', night ? 'true' : 'false');
+    const auto = isAutoNight(new Date());
+    $('nightDot').className = 'dot' + (manualNight !== null ? ' manual' : '');
+    $('nightStatus').textContent = manualNight === null
+      ? '自动夜间护眼 22:30 — 06:30' + (auto ? '（已生效）' : '')
+      : (manualNight ? '夜间护眼 · 手动开启' : '日间模式 · 手动关闭自动夜览');
+  }
+
+  /* ============================================================
+     时钟与农历
+     ============================================================ */
+  let lastDateKey = '', lastMinKey = '', lastChimeKey = '';
+  let lastLunar = null;
+
+  function renderClock() {
+    const now = new Date();
+    const mins = now.getMinutes();
+    const dateKey = now.getFullYear() + '-' + now.getMonth() + '-' + now.getDate();
+
+    if (dateKey !== lastDateKey) {
+      lastDateKey = dateKey;
+      $('gregDate').textContent = now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日';
+      $('weekday').textContent = WEEKDAYS[now.getDay()];
+      lastLunar = getLunar(now);
+      $('ganzhi').textContent = lastLunar ? lastLunar.ganzhi + '年' : '';
+      $('lunarDate').textContent = lastLunar ? lastLunar.text : '农历暂不可用';
+    }
+
+    const minKey = dateKey + '-' + now.getHours() + '-' + mins;
+    if (minKey !== lastMinKey) {
+      lastMinKey = minKey;
+      $('timeMain').textContent = pad(now.getHours()) + ':' + pad(mins);
+    }
+    $('timeSec').innerHTML = '<span class="colon">:</span>' + pad(now.getSeconds());
+
+    // 自动夜览在跨越 22:30 / 06:30 时恢复自动控制
+    const auto = isAutoNight(now);
+    if (lastAutoNight !== null && auto !== lastAutoNight) manualNight = null;
+    lastAutoNight = auto;
+    applyTheme();
+
+    // 整点报时
+    const chimeOn = $('btnChime').getAttribute('aria-pressed') === 'true';
+    const chimeKey = dateKey + '-' + now.getHours();
+    if (chimeOn && mins === 0 && now.getSeconds() <= 2 && lastChimeKey !== chimeKey) {
+      lastChimeKey = chimeKey;
+      hourlyChime(now);
+    }
+  }
+
+  function scheduleTick() {
+    renderClock();
+    setTimeout(scheduleTick, 1000 - (Date.now() % 1000) + 12);
+  }
+
+  /* ============================================================
+     中文语音播报（Web Speech API）
+     ============================================================ */
+  let zhVoice = null;
+  let speaking = false;
+
+  function loadVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const voices = window.speechSynthesis.getVoices() || [];
+    zhVoice = voices.find(v => /^zh[-_]CN/i.test(v.lang) && /local|Google|TTS|Huawei|Xiaomi/i.test(v.name))
+      || voices.find(v => /^zh[-_]CN/i.test(v.lang))
+      || voices.find(v => /^zh/i.test(v.lang)) || null;
+  }
+  if ('speechSynthesis' in window) {
+    loadVoices();
+    window.speechSynthesis.addEventListener('voiceschanged', loadVoices);
+  }
+
+  function speak(text, onEnd) {
+    if (!('speechSynthesis' in window)) { toast('当前浏览器不支持语音播报'); return false; }
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN';
+      if (zhVoice) u.voice = zhVoice;
+      u.rate = 0.96;
+      u.pitch = 1;
+      u.volume = 1;
+      if (!zhVoice) loadVoices();
+      u.onend = u.onerror = function () {
+        speaking = false;
+        $('btnSpeak').classList.remove('speaking');
+        $('speakLabel').textContent = '语音播报';
+        if (onEnd) onEnd();
+      };
+      speaking = true;
+      $('btnSpeak').classList.add('speaking');
+      $('speakLabel').textContent = '停止播报';
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) {
+      speaking = false;
+      toast('语音播报启动失败');
+      return false;
+    }
+  }
+
+  function stopSpeaking() {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    speaking = false;
+    $('btnSpeak').classList.remove('speaking');
+    $('speakLabel').textContent = '语音播报';
+  }
+
+  function buildSpeech(now, includeForecast) {
+    const parts = [];
+    parts.push('现在是' + (now.getFullYear() + '年' + (now.getMonth() + 1) + '月' + now.getDate() + '日')
+      + '，' + WEEKDAYS[now.getDay()] + '，' + spokenTime(now));
+    if (lastLunar) parts.push(lastLunar.ganzhi + '年，' + lastLunar.text);
+    if (weatherData && weatherData.current) {
+      const c = weatherData.current;
+      parts.push(weatherData.city + '当前气温' + speakTemp(c.temp) + '，' + weatherInfo(c.code)[0]);
+      if (includeForecast && weatherData.days && weatherData.days.length) {
+        weatherData.days.slice(0, 3).forEach((d, i) => {
+          parts.push(SPEAK_DAYS[i] + SHORT_WEEKDAYS[d.dayOfWeek] + '最高' + speakTemp(d.high)
+            + '，最低' + speakTemp(d.low));
+        });
+      }
+    }
+    return parts.join('。') + '。';
+  }
+
+  // 轻柔提示音（WebAudio，无外部音频文件）
+  let audioCtx = null;
+  function chimeTone() {
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const t0 = audioCtx.currentTime;
+      [[880, 0], [1174.66, 0.22]].forEach(([freq, delay]) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.0001, t0 + delay);
+        gain.gain.exponentialRampToValueAtTime(0.08, t0 + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t0 + delay + 0.55);
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.start(t0 + delay); osc.stop(t0 + delay + 0.6);
+      });
+    } catch (e) { /* 音频被浏览器限制时静默跳过 */ }
+  }
+
+  function hourlyChime(now) {
+    const h = now.getHours();
+    const hourText = h === 0 ? '零' : numCN(h % 12 || 12);
+    const prefix = '整点报时，现在是' + hourPeriod(h) + hourText + '点整';
+    const weatherPart = (weatherData && weatherData.current)
+      ? '。' + weatherData.city + '当前气温' + speakTemp(weatherData.current.temp) + '，' + weatherInfo(weatherData.current.code)[0]
+      : '';
+    chimeTone();
+    speak(prefix + weatherPart + '。');
+  }
+
+  /* ============================================================
+     天气数据：api.open-meteo.com
+     ============================================================ */
+  let weatherData = null;
+  let lastFetch = 0;
+  let location = null; // { name, lat, lon, isGeo }
+  const LS_CITY = 'living_screen_city_v1';
+  const LS_CHIME = 'living_screen_chime_v1';
+
+  function saveLocation() {
+    try { localStorage.setItem(LS_CITY, JSON.stringify(location)); } catch (e) {}
+  }
+  function loadLocation() {
+    try { return JSON.parse(localStorage.getItem(LS_CITY) || 'null'); } catch (e) { return null; }
+  }
+
+  function fetchWithTimeout(url, ms) {
+    return Promise.race([
+      fetch(url, { cache: 'no-store' }),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+    ]);
+  }
+
+  async function fetchWeather() {
+    if (!location) return;
+    lastFetch = Date.now();
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + location.lat.toFixed(4)
+      + '&longitude=' + location.lon.toFixed(4)
+      + '&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min'
+      + '&timezone=auto&forecast_days=4';
+    try {
+      const r = await fetchWithTimeout(url, 12000);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      if (!j.current || !j.daily) throw new Error('数据不完整');
+
+      const d = j.daily;
+      const days = [1, 2, 3].filter(i => d.time[i]).map(i => {
+        const dt = new Date(d.time[i] + 'T12:00:00');
+        return {
+          label: dt.getDay() === 0 ? '周日' : SHORT_WEEKDAYS[dt.getDay()],
+          dayOfWeek: dt.getDay(),
+          code: d.weather_code[i],
+          high: d.temperature_2m_max[i],
+          low: d.temperature_2m_min[i]
+        };
+      });
+      if (!days.length) throw new Error('无预报数据');
+      days[0].label = '明天';
+      weatherData = {
+        city: location.name,
+        current: {
+          temp: j.current.temperature_2m,
+          feels: j.current.apparent_temperature,
+          humidity: j.current.relative_humidity_2m,
+          code: j.current.weather_code
+        },
+        days
+      };
+      renderWeather();
+      const update = new Date(j.current.time);
+      $('updateTime').textContent = '更新于 ' + pad(isNaN(update) ? new Date().getHours() : update.getHours())
+        + ':' + pad(isNaN(update) ? new Date().getMinutes() : update.getMinutes());
+    } catch (e) {
+      $('currentDesc').textContent = '天气暂不可用，点击重试';
+      $('updateTime').textContent = '连接失败';
+      $('cityName').textContent = location.name;
+    }
+  }
+
+  function renderWeather() {
+    if (!weatherData) return;
+    $('cityName').textContent = weatherData.city;
+    const c = weatherData.current;
+    $('currentIcon').innerHTML = iconSVG(weatherInfo(c.code)[1], 24);
+    $('currentIcon').firstElementChild.style.width = '100%';
+    $('currentIcon').firstElementChild.style.height = '100%';
+    $('currentTemp').textContent = fmtTemp(c.temp);
+    $('currentDesc').textContent = weatherInfo(c.code)[0];
+    $('currentDetail').innerHTML = '体感 ' + fmtTemp(c.feels) + '°'
+      + '<span class="middot">·</span>湿度 ' + Math.round(c.humidity) + '%';
+
+    const days = weatherData.days;
+    if (!days.length) return;
+    const all = days.flatMap(d => [d.high, d.low]);
+    const minT = Math.min(...all), maxT = Math.max(...all);
+    const span = Math.max(1, maxT - minT);
+    $('forecastRange').textContent = '最高 / 最低 °C';
+    $('forecastList').innerHTML = days.map((d) => {
+      const left = clamp(((d.low - minT) / span) * 100, 0, 92);
+      const width = clamp(((d.high - d.low) / span) * 100, 8, 100 - left);
+      return '<div class="forecast-row">'
+        + '<span class="f-day">' + d.label + '<small>' + (d.label === '明天' ? SHORT_WEEKDAYS[d.dayOfWeek] : '') + '</small></span>'
+        + '<span class="f-icon">' + iconSVG(weatherInfo(d.code)[1], 24) + '</span>'
+        + '<span class="f-track"><span class="f-range" style="left:' + left.toFixed(1) + '%;width:' + width.toFixed(1) + '%"></span></span>'
+        + '<span class="f-temps"><span class="f-low">' + fmtTemp(d.low) + '°</span>'
+        + '<span class="f-slash">/</span><span class="f-high">' + fmtTemp(d.high) + '°</span></span>'
+        + '</div>';
+    }).join('');
+  }
+
+  /* 定位：浏览器 GPS → IP 定位 → 默认北京 */
+  async function detectLocation() {
+    const gps = () => new Promise((resolve) => {
+      if (!navigator.geolocation) return resolve(null);
+      navigator.geolocation.getCurrentPosition(
+        p => resolve({ lat: p.coords.latitude, lon: p.coords.longitude, precise: true }),
+        () => resolve(null),
+        { enableHighAccuracy: false, timeout: 6000, maximumAge: 600000 }
+      );
+    });
+    let pos = await gps();
+    if (!pos) {
+      try {
+        const r = await fetchWithTimeout('https://ipwho.is/', 5000);
+        const j = await r.json();
+        if (j.success && typeof j.latitude === 'number' && typeof j.longitude === 'number') {
+          pos = { lat: j.latitude, lon: j.longitude, precise: false };
+        }
+      } catch (e) {}
+    }
+    if (!pos) return { name: '北京', lat: 39.9042, lon: 116.4074, isGeo: false };
+
+    let name = nearestCity(pos.lat, pos.lon);
+    if (pos.precise) {
+      try {
+        const r = await fetchWithTimeout('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='
+          + pos.lat + '&longitude=' + pos.lon + '&localityLanguage=zh', 3000);
+        const j = await r.json();
+        const candidate = (j.city || j.locality || '').trim();
+        if (candidate && /[\u4e00-\u9fa5]/.test(candidate)) name = candidate.replace(/市$/, '');
+      } catch (e) {}
+    }
+    return { name, lat: pos.lat, lon: pos.lon, isGeo: true };
+  }
+
+  async function locateAndLoad(notify) {
+    $('cityName').textContent = '定位中…';
+    const loc = await detectLocation();
+    location = loc;
+    saveLocation();
+    if (notify) toast('已定位到 ' + loc.name);
+    await fetchWeather();
+  }
+
+  function setCity(c, name) {
+    location = { name, lat: c[1], lon: c[2], isGeo: false };
+    saveLocation();
+    closePicker();
+    fetchWeather();
+  }
+
+  /* 城市选择浮层 */
+  function renderCityGrid() {
+    $('cityGrid').innerHTML = CITIES.map(c =>
+      '<button type="button" class="city-chip' + (location && location.name === c[0] ? ' active' : '') + '" data-city="' + c[0] + '">' + c[0] + '</button>'
+    ).join('');
+  }
+  function openPicker() {
+    renderCityGrid();
+    $('cityPicker').classList.add('open');
+    $('cityBtn').setAttribute('aria-expanded', 'true');
+  }
+  function closePicker() {
+    $('cityPicker').classList.remove('open');
+    $('cityBtn').setAttribute('aria-expanded', 'false');
+  }
+
+  /* ============================================================
+     交互绑定
+     ============================================================ */
+  $('btnSpeak').addEventListener('click', function () {
+    if (speaking) { stopSpeaking(); return; }
+    const text = buildSpeech(new Date(), true);
+    speak(text);
+  });
+
+  $('btnChime').addEventListener('click', function () {
+    const on = this.getAttribute('aria-pressed') === 'true';
+    const next = !on;
+    this.setAttribute('aria-pressed', next ? 'true' : 'false');
+    try { localStorage.setItem(LS_CHIME, next ? '1' : '0'); } catch (e) {}
+    toast(next ? '整点报时已开启' : '整点报时已关闭');
+    // 点击时创建音频上下文，满足移动端用户手势要求
+    if (next) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) {
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+      } catch (e) {}
+    }
+  });
+
+  $('btnNight').addEventListener('click', function () {
+    manualNight = !currentNight();
+    applyTheme();
+    toast(currentNight() ? '已开启纯黑护眼夜间模式' : '已切换至日间模式');
+  });
+
+  $('btnFullscreen').addEventListener('click', function () {
+    const doc = document;
+    const isFs = doc.fullscreenElement || doc.webkitFullscreenElement;
+    if (isFs) {
+      (doc.exitFullscreen || doc.webkitExitFullscreen || function () {}).call(doc);
+    } else {
+      const el = doc.documentElement;
+      const req = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+      if (req) {
+        try { req.call(el); } catch (e) { toast('当前环境不支持全屏'); }
+      } else { toast('当前环境不支持全屏'); }
+    }
+  });
+
+  function syncFullscreenUI() {
+    const isFs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    $('fsLabel').textContent = isFs ? '退出全屏' : '全屏';
+    $('btnFullscreen').setAttribute('aria-pressed', isFs ? 'true' : 'false');
+  }
+  document.addEventListener('fullscreenchange', syncFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+
+  $('cityBtn').addEventListener('click', function (e) {
+    e.stopPropagation();
+    if ($('cityPicker').classList.contains('open')) closePicker(); else openPicker();
+  });
+  $('pickerClose').addEventListener('click', closePicker);
+  $('cityGrid').addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-city]');
+    if (!btn) return;
+    const c = CITIES.find(x => x[0] === btn.dataset.city);
+    if (c) setCity(c, c[0]);
+  });
+  $('btnLocate').addEventListener('click', function () {
+    closePicker();
+    locateAndLoad(true);
+  });
+  $('currentDesc').addEventListener('click', function () {
+    if (!weatherData || this.textContent.indexOf('暂不可用') >= 0) fetchWeather();
+  });
+  $('updateTime').addEventListener('click', function () {
+    if (this.textContent === '连接失败') fetchWeather();
+  });
+  document.addEventListener('click', function (e) {
+    if (!$('cityPicker').contains(e.target) && e.target !== $('cityBtn')) closePicker();
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closePicker();
+  });
+  $('portraitOk').addEventListener('click', function () { document.body.classList.add('portrait-ok'); });
+
+  /* ============================================================
+     RSS 实时新闻（CBS Evening News）
+     CBS 的 RSS 未返回 Access-Control-Allow-Origin，纯静态页面无法直接
+     fetch 原地址，因此按序尝试：同源 /rss（可选本地代理）→ AllOrigins
+     原始 XML → rss2json JSON → AllOrigins 包装 XML；全部失败则回退缓存。
+     ============================================================ */
+  const RSS_URL = 'https://www.cbsnews.com/latest/rss/evening-news';
+  const LS_NEWS = 'living_screen_news_v1';
+  const NEWS_PER_PAGE = 6; // 2 行 × 每行 3 条
+  const NEWS_ROTATE_MS = 10000;
+  let newsItems = [], newsPage = 0, newsRotateTimer = null, newsLastLoad = 0;
+
+  function escapeHTML(s) {
+    return String(s || '').replace(/[&<>"']/g, c =>
+      ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+  function decodeEntities(s) {
+    const doc = new DOMParser().parseFromString('<span>' + String(s || '') + '</span>', 'text/html');
+    return doc.body.textContent || '';
+  }
+  function stripTags(s) {
+    return decodeEntities(String(s || '').replace(/<[^>]*>/g, ' ')).replace(/\s+/g, ' ').trim();
+  }
+
+  function parseRSSItems(xmlText) {
+    const doc = new DOMParser().parseFromString(xmlText, 'application/xml');
+    if (doc.querySelector('parsererror')) throw new Error('XML 解析失败');
+    const nodes = doc.getElementsByTagName('item');
+    const out = [];
+    for (let i = 0; i < nodes.length && out.length < 30; i++) {
+      const n = nodes[i];
+      const get = (tag) => {
+        const el = Array.prototype.find.call(n.childNodes, c => c.nodeType === 1 && c.localName === tag);
+        return el ? el.textContent.trim() : '';
+      };
+      const title = decodeEntities(get('title'));
+      const link = get('link');
+      if (!title || !/^https?:\/\//i.test(link)) continue;
+      out.push({
+        title, link,
+        pub: Date.parse(get('pubDate')) || 0,
+        thumb: get('image'),
+        desc: stripTags(get('description'))
+      });
+    }
+    return out;
+  }
+
+  function parseRSS2JSON(text) {
+    const j = JSON.parse(text);
+    if (j.status !== 'ok' || !Array.isArray(j.items)) throw new Error('rss2json 返回异常');
+    return j.items.map(it => ({
+      title: decodeEntities(it.title || ''),
+      link: it.link || '',
+      pub: Date.parse(it.pubDate || '') || 0,
+      thumb: it.thumbnail || '',
+      desc: stripTags(it.description || '')
+    })).filter(x => x.title && /^https?:\/\//i.test(x.link));
+  }
+
+  function newsSources() {
+    const enc = encodeURIComponent(RSS_URL);
+    return [
+      { kind: 'xml', url: '/rss' },
+      { kind: 'xml', url: 'https://api.allorigins.win/raw?url=' + enc },
+      { kind: 'json', url: 'https://api.rss2json.com/v1/api.json?rss_url=' + enc },
+      { kind: 'wrapped', url: 'https://api.allorigins.win/get?url=' + enc }
+    ];
+  }
+
+  async function fetchNewsOnce() {
+    let lastErr = null;
+    for (const s of newsSources()) {
+      try {
+        const r = await fetchWithTimeout(s.url, 9000);
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        const txt = await r.text();
+        const items = s.kind === 'json' ? parseRSS2JSON(txt)
+          : s.kind === 'wrapped' ? parseRSSItems(JSON.parse(txt).contents || '')
+          : parseRSSItems(txt);
+        if (items.length) return items;
+      } catch (e) { lastErr = e; }
+    }
+    throw lastErr || new Error('无可用新闻源');
+  }
+
+  function relativeTime(pub) {
+    if (!pub) return '';
+    const diff = Math.max(0, Date.now() - pub);
+    const min = Math.floor(diff / 60000);
+    if (min < 1) return '刚刚';
+    if (min < 60) return min + ' 分钟前';
+    const hr = Math.floor(min / 60);
+    if (hr < 24) return hr + ' 小时前';
+    const d = new Date(pub);
+    return (d.getMonth() + 1) + '月' + d.getDate() + '日';
+  }
+
+  function renderNewsPage() {
+    const track = $('newsTrack');
+    if (!newsItems.length) return;
+    const slice = newsItems.slice(newsPage * NEWS_PER_PAGE, newsPage * NEWS_PER_PAGE + NEWS_PER_PAGE);
+    track.innerHTML = slice.map((n, idx) => {
+      const num = String(newsPage * NEWS_PER_PAGE + idx + 1).padStart(2, '0');
+      const thumb = n.thumb
+        ? '<img class="news-thumb" src="' + escapeHTML(n.thumb) + '" alt="" loading="lazy">'
+        : '<div class="news-thumb" aria-hidden="true"></div>';
+      return '<a class="news-card" href="' + escapeHTML(n.link) + '" target="_blank" rel="noopener noreferrer" title="' + escapeHTML(n.title) + '">'
+        + thumb
+        + '<div class="news-body"><div class="news-title">' + escapeHTML(n.title) + '</div>'
+        + '<div class="news-time">' + num + ' · ' + relativeTime(n.pub) + '</div></div></a>';
+    }).join('');
+    track.querySelectorAll('img.news-thumb').forEach(img => {
+      img.addEventListener('error', function () { this.style.display = 'none'; });
+    });
+    track.classList.remove('slide-in');
+    void track.offsetWidth;
+    track.classList.add('slide-in');
+    const bar = $('newsProgress');
+    bar.classList.remove('run');
+    void bar.offsetWidth;
+    bar.classList.add('run');
+  }
+
+  function startNewsRotation() {
+    clearInterval(newsRotateTimer);
+    const pages = Math.ceil(newsItems.length / NEWS_PER_PAGE);
+    if (pages <= 1) return;
+    newsRotateTimer = setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
+      newsPage = (newsPage + 1) % pages;
+      renderNewsPage();
+    }, NEWS_ROTATE_MS);
+  }
+
+  async function loadNews(manual) {
+    if (manual) $('btnNewsRefresh').textContent = '刷新中';
+    try {
+      const items = await fetchNewsOnce();
+      newsItems = items;
+      newsPage = 0;
+      newsLastLoad = Date.now();
+      try { localStorage.setItem(LS_NEWS, JSON.stringify({ time: newsLastLoad, items: items.slice(0, 30) })); } catch (e) {}
+      $('newsSource').textContent = 'CBS Evening News · 实时';
+      renderNewsPage();
+      startNewsRotation();
+      if (manual) toast('新闻已更新');
+    } catch (e) {
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(LS_NEWS) || 'null'); } catch (err) {}
+      if (cached && Array.isArray(cached.items) && cached.items.length) {
+        newsItems = cached.items;
+        newsPage = 0;
+        newsLastLoad = cached.time || 0;
+        $('newsSource').textContent = 'CBS Evening News · 缓存';
+        renderNewsPage();
+        startNewsRotation();
+      } else {
+        $('newsTrack').innerHTML = '<div class="news-empty">新闻源暂不可用 <button type="button" id="newsRetry">重试</button></div>';
+        const retry = $('newsRetry');
+        if (retry) retry.addEventListener('click', function () { loadNews(true); });
+        $('newsSource').textContent = 'CBS Evening News · 离线';
+      }
+      if (manual) toast('无法连接新闻源，已回退缓存');
+    } finally {
+      $('btnNewsRefresh').textContent = '刷新';
+    }
+  }
+
+  $('btnNewsRefresh').addEventListener('click', function () { loadNews(true); });
+
+  /* ============================================================
+     初始化
+     ============================================================ */
+  try {
+    const savedChime = localStorage.getItem(LS_CHIME);
+    if (savedChime !== null) $('btnChime').setAttribute('aria-pressed', savedChime === '1' ? 'true' : 'false');
+  } catch (e) {}
+
+  const saved = loadLocation();
+  if (window.location.hash === '#night') manualNight = true;
+  else if (window.location.hash === '#day') manualNight = false;
+  lastAutoNight = isAutoNight(new Date());
+  scheduleTick();
+  syncFullscreenUI();
+
+  if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number' && !saved.isGeo) {
+    location = saved;
+    renderCityGrid();
+    fetchWeather();
+  } else {
+    locateAndLoad(false);
+  }
+  loadNews(false);
+
+  // 每 10 分钟刷新天气、每 2 小时拉取 RSS 新闻；回到前台时按过期时间补刷
+  setInterval(function () {
+    if (document.visibilityState !== 'hidden') fetchWeather();
+  }, 10 * 60 * 1000);
+  setInterval(function () {
+    if (document.visibilityState !== 'hidden') loadNews(false);
+  }, 2 * 60 * 60 * 1000);
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') {
+      if (Date.now() - lastFetch > 5 * 60 * 1000) {
+        fetchWeather();
+        renderClock();
+      }
+      if (Date.now() - newsLastLoad > 2 * 60 * 60 * 1000) loadNews(false);
+    }
+  });
+})();
+</script>
+</body>
+</html>
